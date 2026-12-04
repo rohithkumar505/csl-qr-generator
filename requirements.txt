@@ -1,0 +1,22 @@
+# CSL QR Generator - Python dependencies
+# Install with:  pip install -r requirements.txt
+
+# Web framework
+Flask>=3.0,<4.0
+
+# QR code generation + image processing (centre logo, resizing)
+qrcode[pil]>=7.4,<9.0
+Pillow>=10.0,<12.0
+
+# Firebase Admin SDK - Firestore database + Storage file uploads
+# Used ONLY on the server. Credentials come from environment variables.
+firebase-admin>=6.5,<8.0
+
+# Loads variables from a local .env file during development
+python-dotenv>=1.0,<2.0
+
+# Production WSGI server used on Render (Phase 9)
+gunicorn>=22.0,<24.0
+
+# Testing (Phase 8)
+pytest>=8.0,<9.0

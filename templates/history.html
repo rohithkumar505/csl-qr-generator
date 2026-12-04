@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}My QR Codes · CSL QR Generator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow">Library</span>
+    <h1>My QR Codes</h1>
+    <p>{{ total_count }} saved QR code(s) in your cloud history.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('generate') }}">+ New QR Code</a>
+</div>
+
+<section class="card">
+  <form method="get" action="{{ url_for('history') }}" class="filter-form">
+    <input type="search" name="q" value="{{ search }}" placeholder="Search title or content...">
+    <select name="type" aria-label="Filter by type">
+      <option value="all" {% if type_filter == 'all' %}selected{% endif %}>All types</option>
+      <option value="url" {% if type_filter == 'url' %}selected{% endif %}>Website URL</option>
+      <option value="text" {% if type_filter == 'text' %}selected{% endif %}>Plain Text</option>
+      <option value="email" {% if type_filter == 'email' %}selected{% endif %}>Email</option>
+      <option value="phone" {% if type_filter == 'phone' %}selected{% endif %}>Phone</option>
+      <option value="wifi" {% if type_filter == 'wifi' %}selected{% endif %}>Wi-Fi</option>
+      <option value="vcard" {% if type_filter == 'vcard' %}selected{% endif %}>Contact</option>
+      <option value="dynamic" {% if type_filter == 'dynamic' %}selected{% endif %}>Dynamic</option>
+    </select>
+    <select name="date" aria-label="Filter by date">
+      <option value="all" {% if date_filter == 'all' %}selected{% endif %}>Any date</option>
+      <option value="today" {% if date_filter == 'today' %}selected{% endif %}>Last 24 hours</option>
+      <option value="7days" {% if date_filter == '7days' %}selected{% endif %}>Last 7 days</option>
+      <option value="30days" {% if date_filter == '30days' %}selected{% endif %}>Last 30 days</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Search / Filter</button>
+    <a class="btn" href="{{ url_for('history') }}">Reset</a>
+  </form>
+
+  {% if qr_codes %}
+    <div class="qr-grid">
+      {% for qr in qr_codes %}
+        <article class="qr-card">
+          <img src="{{ url_for('qr_image', qr_id=qr.id) }}" alt="Saved QR code: {{ qr.title }}">
+          <h2>{{ qr.title }}</h2>
+          <p>{% if qr.is_dynamic %}<span class="badge badge-dynamic">Dynamic</span>{% else %}<span class="badge">{{ qr.type_label }}</span>{% endif %}</p>
+          <p class="summary">{{ qr.content_summary }}</p>
+          <p class="meta"><small>{{ qr.created_display }} · {{ qr.size }} × {{ qr.size }} px</small></p>
+          <div class="card-actions">
+            <a class="btn btn-small" href="{{ url_for('qr_image', qr_id=qr.id) }}" target="_blank" rel="noopener">Preview</a>
+            <a class="btn btn-small" href="{{ url_for('qr_download', qr_id=qr.id) }}">Download PNG</a>
+            <form method="post" action="{{ url_for('qr_delete', qr_id=qr.id) }}"
+                  data-confirm="Delete this QR code permanently?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-small btn-danger">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span>
+      <h2>No QR codes found</h2>
+      <p>{% if total_count %}Try a different search or filter.{% else %}Generate and save your first QR code.{% endif %}</p>
+      <a class="btn btn-primary" href="{{ url_for('generate') }}">Generate QR Code</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

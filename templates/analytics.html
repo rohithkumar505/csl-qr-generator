@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Analytics · CSL QR Generator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow">Insights</span>
+    <h1>QR Analytics</h1>
+    <p>Scan statistics for your dynamic QR codes. Only scan date/time is
+       stored — no IP address, location or device identity is collected.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('dynamic_qr') }}">Manage Dynamic QRs</a>
+</div>
+
+<section class="card">
+  <div class="stat-grid">
+    <div class="stat-card violet"><span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg></span><span class="value">{{ overview.dynamic_total }}</span><small>Dynamic QRs</small></div>
+    <div class="stat-card"><span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="value">{{ overview.total_scans }}</span><small>Total scans</small></div>
+    <div class="stat-card cyan"><span class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span class="value">{{ overview.scans_today }}</span><small>Scans today</small></div>
+    <div class="stat-card green"><span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><span class="value">{{ overview.scans_7_days }}</span><small>Last 7 days</small></div>
+    <div class="stat-card pink"><span class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><span class="value">{{ overview.scans_30_days }}</span><small>Last 30 days</small></div>
+    <div class="stat-card"><span class="stat-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3"/></svg></span><span class="value">{{ overview.active_total }} / {{ overview.disabled_total }}</span><small>Active / Disabled</small></div>
+  </div>
+</section>
+
+{% if rows %}
+<section class="card" style="margin-top:20px;">
+  <h2>Scans by dynamic QR</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>QR Code</th><th>Status</th><th>Total Scans</th><th>Last Scan</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td><strong>{{ row.title }}</strong><br><small>{{ row.redirect_url }}</small></td>
+            <td>{% if row.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-off">Disabled</span>{% endif %}</td>
+            <td data-label="Total scans"><strong>{{ row.total_scans }}</strong></td>
+            <td data-label="Last scan">{{ row.last_scan_display }}</td>
+            <td><a class="btn btn-small" href="{{ url_for('analytics', code=row.short_code) }}">View Analytics</a></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% if detail %}
+<section class="card" style="margin-top:20px;">
+  <h2>{{ detail.link.title }}</h2>
+  <p><code>{{ detail.link.redirect_url }}</code><br>
+     Destination: <a href="{{ detail.link.destination_url }}" target="_blank" rel="noopener noreferrer">{{ detail.link.destination_url }}</a></p>
+
+  <div class="stat-grid">
+    <div class="stat-card"><span class="value">{{ detail.total_scans }}</span><small>Total scans</small></div>
+    <div class="stat-card cyan"><span class="value">{{ detail.scans_today }}</span><small>Today</small></div>
+    <div class="stat-card green"><span class="value">{{ detail.scans_7_days }}</span><small>Last 7 days</small></div>
+    <div class="stat-card violet"><span class="value">{{ detail.average_per_day_30 }}</span><small>Avg / day (30d)</small></div>
+    <div class="stat-card pink">
+      <span class="value">{{ detail.busiest_day.count if detail.busiest_day else 0 }}</span>
+      <small>Busiest day{% if detail.busiest_day %} ({{ detail.busiest_day.label }}){% endif %}</small>
+    </div>
+  </div>
+
+  <h3>Scans per day — last 30 days</h3>
+  <div class="chart" role="img" aria-label="Bar chart of scans per day for the last 30 days">
+    {% for day in detail.chart %}
+      <div class="chart-bar" title="{{ day.label }}: {{ day.count }} scan(s)">
+        <span class="chart-value">{{ day.count if day.count else '' }}</span>
+        <div class="chart-fill" style="height: {{ day.height }}%"></div>
+        <span class="chart-label">{{ day.label }}</span>
+      </div>
+    {% endfor %}
+  </div>
+
+  <h3>Scan history</h3>
+  {% if detail.recent_scans %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Date and Time of Scan</th></tr></thead>
+        <tbody>
+          {% for scan in detail.recent_scans %}
+            <tr><td data-label="Scan #">{{ loop.index }}</td><td data-label="Date and time (UTC)">{{ scan.scanned_display }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p><small>Showing the 50 most recent scans. Times are stored in UTC.</small></p>
+  {% else %}
+    <p>No scans yet. Scan this QR with a phone (or use “Test Scan Link” on the
+       Dynamic QR page) and refresh this page.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+{% else %}
+<section class="card" style="margin-top:20px;">
+  <div class="empty-state">
+    <span class="empty-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span>
+    <h2>No dynamic QR codes yet</h2>
+    <p>Analytics only apply to dynamic QR codes, because static QRs point
+       directly at their content and never pass through this server.</p>
+    <a class="btn btn-primary" href="{{ url_for('dynamic_qr') }}">Create a Dynamic QR</a>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

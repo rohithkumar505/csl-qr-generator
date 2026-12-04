@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CSL QR Generator with Dynamic QR Management">
+  <meta name="theme-color" content="#4f46e5">
+  <title>{% block title %}CSL QR Generator{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{{ 'app-body' if current_user else 'public-body' }}">
+
+{% macro brand_mark() %}
+<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM21 14v.01M14 21v.01"/></svg></span>
+{% endmacro %}
+
+{% if current_user %}
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a class="brand brand-sidebar" href="{{ url_for('dashboard') }}">
+      {{ brand_mark() }}
+      <span>CSL QR<small>Generator</small></span>
+    </a>
+
+    <nav class="sidebar-nav">
+      <span class="nav-section">Overview</span>
+      <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </a>
+      <a href="{{ url_for('analytics') }}" class="{{ 'active' if request.endpoint == 'analytics' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg>
+        Analytics
+      </a>
+
+      <span class="nav-section">QR Codes</span>
+      <a href="{{ url_for('generate') }}" class="{{ 'active' if request.endpoint == 'generate' }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM21 14v.01M14 21v.01"/></svg>
+        Generate QR
+      </a>
+      <a href="{{ url_for('history') }}" class="{{ 'active' if request.endpoint in ['history', 'qr_image', 'qr_download'] }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        My QR Codes
+      </a>
+      <a href="{{ url_for('dynamic_qr') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('dynamic') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg>
+        Dynamic QR
+      </a>
+
+      <span class="nav-section">Account</span>
+      <a href="{{ url_for('settings') }}" class="{{ 'active' if request.endpoint and request.endpoint.startswith('settings') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <a class="sidebar-cta" href="{{ url_for('generate') }}">+ Create New QR Code</a>
+
+    <div class="sidebar-user">
+      <span class="avatar">{{ current_user.name[:1] | upper }}</span>
+      <span class="sidebar-user-text"><strong>{{ current_user.name }}</strong><small>{{ current_user.email }}</small></span>
+      <form method="post" action="{{ url_for('logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="icon-button" title="Logout" aria-label="Logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebar-overlay"></div>
+
+  <div class="app-main">
+    <header class="mobile-topbar">
+      <button class="icon-button menu-button" id="sidebar-toggle" aria-label="Open navigation">☰</button>
+      <a class="brand" href="{{ url_for('dashboard') }}">{{ brand_mark() }} CSL QR</a>
+      <a class="btn btn-primary btn-small" href="{{ url_for('generate') }}">+ Create</a>
+    </header>
+    <main class="content">
+{% else %}
+<header class="public-header">
+  <a class="brand" href="{{ url_for('index') }}">{{ brand_mark() }}<span>CSL QR<small>Generator</small></span></a>
+  <nav class="public-nav">
+    <a class="nav-anchor" href="{{ url_for('index') }}#features">Features</a>
+    <a class="nav-anchor" href="{{ url_for('index') }}#how">How it works</a>
+    <a href="{{ url_for('generate') }}">Generate QR</a>
+    <a href="{{ url_for('login') }}">Login</a>
+    <a class="btn btn-primary btn-small" href="{{ url_for('register') }}">Get Started Free</a>
+  </nav>
+</header>
+<main class="public-main">
+{% endif %}
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endwith %}
+      {% if not firebase_configured %}
+        <div class="alert alert-warning" role="alert">
+          <strong>Setup Mode:</strong> Firebase is not configured, so accounts and cloud
+          saving are disabled. Add the settings from <code>.env.example</code> to
+          <code>.env</code> and restart. Missing: {{ firebase_missing_settings | join(', ') }}
+        </div>
+      {% endif %}
+
+      {% block content %}{% endblock %}
+
+{% if current_user %}
+    </main>
+  </div>
+</div>
+{% else %}
+</main>
+<footer class="public-footer">
+  <div class="footer-inner">
+    <div>
+      <a class="brand" href="{{ url_for('index') }}">{{ brand_mark() }}<span>CSL QR<small>Generator</small></span></a>
+      <p>Create, customise and manage QR codes in the cloud — including dynamic QRs whose destination can change anytime.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="{{ url_for('generate') }}">Generate QR</a>
+      <a href="{{ url_for('register') }}">Create Account</a>
+      <a href="{{ url_for('login') }}">Login</a>
+      <a href="{{ url_for('health') }}">System Health</a>
+    </nav>
+  </div>
+  <div class="footer-bottom">CSL QR Generator with Dynamic QR Management · Flask · Firebase Firestore · Render</div>
+</footer>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}Dynamic QR Codes · CSL QR Generator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow">Special Feature</span>
+    <h1>Dynamic QR Management</h1>
+    <p>A dynamic QR always encodes the same permanent redirect address
+       (<code>{{ base_url }}/r/CODE</code>). You can change where it goes
+       at any time — the printed QR image never changes.</p>
+  </div>
+  <a class="btn" href="{{ url_for('analytics') }}">View Analytics</a>
+</div>
+
+{% if base_url_is_local %}
+  <div class="alert alert-warning">
+    <strong>Local address warning:</strong> dynamic QRs currently encode
+    <code>{{ base_url }}</code>. Your phone can only scan them on the same
+    computer/network. After deploying to Render, set <code>BASE_URL</code>
+    to your public Render URL and create the dynamic QR again.
+  </div>
+{% endif %}
+
+<section class="card">
+  <div class="form-section-head"><span class="step-dot">+</span><h2>Create a dynamic QR</h2></div>
+  <form method="post" action="{{ url_for('dynamic_create') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid-2">
+      <div>
+        <label for="dyn_title">Title</label>
+        <input id="dyn_title" name="title" type="text" maxlength="100" placeholder="e.g. College fest poster">
+      </div>
+      <div>
+        <label for="destination_url">Destination URL</label>
+        <input id="destination_url" name="destination_url" type="text" required
+               placeholder="example.com or https://example.com/page">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="dyn_foreground">Foreground colour</label>
+        <div class="color-field">
+          <input id="dyn_foreground" name="foreground" type="color" value="#111827">
+          <input class="color-hex" type="text" value="#111827" data-color-for="dyn_foreground" maxlength="7" aria-label="Foreground colour hex value">
+        </div>
+      </div>
+      <div>
+        <label for="dyn_background">Background colour</label>
+        <div class="color-field">
+          <input id="dyn_background" name="background" type="color" value="#ffffff">
+          <input class="color-hex" type="text" value="#FFFFFF" data-color-for="dyn_background" maxlength="7" aria-label="Background colour hex value">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="dyn_size">Size</label>
+        <select id="dyn_size" name="size">
+          <option value="256">256 × 256 px</option>
+          <option value="512" selected>512 × 512 px</option>
+          <option value="1024">1024 × 1024 px</option>
+        </select>
+      </div>
+      <div>
+        <label for="dyn_logo">Centre logo <small>(optional)</small></label>
+        <input id="dyn_logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-primary btn-large" style="margin-top:18px;">Create Dynamic QR</button>
+  </form>
+</section>
+
+<section class="card" style="margin-top:20px;">
+  <div class="card-header">
+    <h2>Your dynamic QR codes</h2>
+    {% if dynamic_links %}<span class="badge badge-dynamic">{{ dynamic_links | length }} total</span>{% endif %}
+  </div>
+  {% if dynamic_links %}
+    <div class="qr-grid" style="margin-top:18px;">
+      {% for link in dynamic_links %}
+        <article class="qr-card">
+          {% if link.qr_id %}
+            <img src="{{ url_for('qr_image', qr_id=link.qr_id) }}" alt="Dynamic QR code: {{ link.title }}">
+          {% endif %}
+          <h2>{{ link.title }}</h2>
+          <p>
+            {% if link.is_active %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-off">Disabled</span>{% endif %}
+            <span class="badge">{{ link.scan_count | default(0, true) }} scans</span>
+          </p>
+          <p><small>Permanent address:</small><br><code>{{ link.redirect_url }}</code></p>
+          <p><small>Current destination:</small><br>
+             <a href="{{ link.destination_url }}" target="_blank" rel="noopener noreferrer">{{ link.destination_url }}</a></p>
+          <p class="meta"><small>Created: {{ link.created_display }}</small></p>
+
+          <form method="post" action="{{ url_for('dynamic_update_destination', short_code=link.short_code) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="dest-{{ link.short_code }}">Change destination</label>
+            <input id="dest-{{ link.short_code }}" name="destination_url" type="text"
+                   value="{{ link.destination_url }}" required>
+            <button type="submit" class="btn btn-small" style="margin-top:9px;">Update Destination</button>
+          </form>
+
+          <div class="card-actions">
+            {% if link.qr_id %}
+              <a class="btn btn-small" href="{{ url_for('qr_download', qr_id=link.qr_id) }}">Download PNG</a>
+            {% endif %}
+            <button type="button" class="btn btn-small" data-copy="{{ link.redirect_url }}">Copy Link</button>
+            <a class="btn btn-small" href="{{ url_for('dynamic_redirect', short_code=link.short_code) }}" target="_blank" rel="noopener">Test Scan Link</a>
+            <a class="btn btn-small" href="{{ url_for('analytics', code=link.short_code) }}">Analytics</a>
+            <form method="post" action="{{ url_for('dynamic_toggle', short_code=link.short_code) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-small">{{ 'Disable' if link.is_active else 'Enable' }}</button>
+            </form>
+            <form method="post" action="{{ url_for('dynamic_delete', short_code=link.short_code) }}"
+                  data-confirm="Delete this dynamic QR permanently? Existing printed copies will stop working.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-small btn-danger">Delete</button>
+            </form>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <span class="empty-icon"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg></span>
+      <h2>No dynamic QR codes yet</h2>
+      <p>Create your first dynamic QR above. Print it once, then change
+         its destination whenever you need.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ code }} · CSL QR Generator{% endblock %}
+{% block content %}
+<section class="card empty-state">
+  <div class="error-code">{{ code }}</div>
+  <span class="eyebrow">Something went wrong</span>
+  <h1>{{ title }}</h1>
+  <p>{{ message }}</p>
+  {% if current_user %}
+    <a class="btn btn-primary btn-large" href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+  {% else %}
+    <a class="btn btn-primary btn-large" href="{{ url_for('index') }}">Go to Home</a>
+  {% endif %}
+</section>
+{% endblock %}

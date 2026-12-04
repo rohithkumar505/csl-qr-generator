@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Generate QR Code · CSL QR Generator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow">QR Studio</span>
+    <h1>Generate QR Code</h1>
+    <p>Create a static QR code, preview it instantly, download the PNG, or save it to your cloud history.</p>
+  </div>
+  <a class="btn" href="{{ url_for('dynamic_qr') }}">Create Dynamic QR instead</a>
+</div>
+
+<div class="generator-layout">
+<section class="card">
+  <form id="qr-form" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step-dot">1</span><h2>Content</h2></div>
+
+      <label for="title">Title <small>(used when saving to My QR Codes)</small></label>
+      <input id="title" name="title" type="text" maxlength="100" placeholder="e.g. College website QR">
+
+      <label>QR type</label>
+      <div class="type-pills" role="group" aria-label="Choose QR type">
+        <button type="button" class="type-pill active" data-type-value="url"><span>↗</span>Website</button>
+        <button type="button" class="type-pill" data-type-value="text"><span>Aa</span>Text</button>
+        <button type="button" class="type-pill" data-type-value="email"><span>@</span>Email</button>
+        <button type="button" class="type-pill" data-type-value="phone"><span>☎</span>Phone</button>
+        <button type="button" class="type-pill" data-type-value="wifi"><span>≋</span>Wi-Fi</button>
+        <button type="button" class="type-pill" data-type-value="vcard"><span>▣</span>Contact</button>
+      </div>
+      <select id="qr_type" name="qr_type">
+        <option value="url">Website URL</option>
+        <option value="text">Plain Text</option>
+        <option value="email">Email</option>
+        <option value="phone">Phone Number</option>
+        <option value="wifi">Wi-Fi Credentials</option>
+        <option value="vcard">Contact (vCard)</option>
+      </select>
+
+      <div data-qr-fields="url">
+        <label for="url">Website URL</label>
+        <input id="url" name="url" type="text" placeholder="example.com or https://example.com">
+      </div>
+
+      <div data-qr-fields="text" hidden>
+        <label for="text">Text</label>
+        <textarea id="text" name="text" rows="4" placeholder="Type any text..."></textarea>
+      </div>
+
+      <div data-qr-fields="email" hidden>
+        <label for="email_address">Email address</label>
+        <input id="email_address" name="email" type="email" placeholder="richi.kumari@example.com">
+        <label for="subject">Subject <small>(optional)</small></label>
+        <input id="subject" name="subject" type="text">
+        <label for="body">Message <small>(optional)</small></label>
+        <textarea id="body" name="body" rows="3"></textarea>
+      </div>
+
+      <div data-qr-fields="phone" hidden>
+        <label for="phone">Phone number</label>
+        <input id="phone" name="phone" type="tel" placeholder="+91 98765 43210">
+      </div>
+
+      <div data-qr-fields="wifi" hidden>
+        <label for="wifi_ssid">Network name (SSID)</label>
+        <input id="wifi_ssid" name="wifi_ssid" type="text" placeholder="MyHomeWiFi">
+        <label for="wifi_password">Wi-Fi password</label>
+        <input id="wifi_password" name="wifi_password" type="text">
+        <label for="wifi_encryption">Security type</label>
+        <select id="wifi_encryption" name="wifi_encryption">
+          <option value="WPA">WPA/WPA2 (most common)</option>
+          <option value="WEP">WEP</option>
+          <option value="nopass">Open network (no password)</option>
+        </select>
+        <label class="checkbox-label">
+          <input type="checkbox" name="wifi_hidden" value="true"> Hidden network
+        </label>
+      </div>
+
+      <div data-qr-fields="vcard" hidden>
+        <label for="first_name">First name</label>
+        <input id="first_name" name="first_name" type="text" placeholder="Richi">
+        <label for="last_name">Last name</label>
+        <input id="last_name" name="last_name" type="text" placeholder="Kumari">
+        <label for="organisation">Organisation <small>(optional)</small></label>
+        <input id="organisation" name="organisation" type="text">
+        <label for="job_title">Job title <small>(optional)</small></label>
+        <input id="job_title" name="job_title" type="text">
+        <label for="contact_phone">Phone</label>
+        <input id="contact_phone" name="contact_phone" type="tel">
+        <label for="contact_email">Email</label>
+        <input id="contact_email" name="contact_email" type="email" placeholder="richi.kumari@example.com">
+        <label for="website">Website <small>(optional)</small></label>
+        <input id="website" name="website" type="text" placeholder="example.com">
+        <label for="address">Address <small>(optional)</small></label>
+        <input id="address" name="address" type="text">
+      </div>
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step-dot">2</span><h2>Design</h2></div>
+      <div class="grid-2">
+        <div>
+          <label for="foreground">Foreground colour</label>
+          <div class="color-field">
+            <input id="foreground" name="foreground" type="color" value="#111827">
+            <input class="color-hex" type="text" value="#111827" data-color-for="foreground" maxlength="7" aria-label="Foreground colour hex value">
+          </div>
+        </div>
+        <div>
+          <label for="background">Background colour</label>
+          <div class="color-field">
+            <input id="background" name="background" type="color" value="#ffffff">
+            <input class="color-hex" type="text" value="#FFFFFF" data-color-for="background" maxlength="7" aria-label="Background colour hex value">
+          </div>
+        </div>
+      </div>
+      <small>Tip: keep a strong contrast (dark on light) so phones scan instantly.</small>
+
+      <label for="size">Size</label>
+      <select id="size" name="size">
+        <option value="256">256 × 256 px — small / web</option>
+        <option value="512" selected>512 × 512 px — recommended</option>
+        <option value="1024">1024 × 1024 px — print quality</option>
+      </select>
+
+      <label for="logo">Centre logo <small>(optional, PNG/JPG/WebP, max 2 MB)</small></label>
+      <input id="logo" name="logo" type="file" accept="image/png,image/jpeg,image/webp">
+    </div>
+
+    <div class="form-section">
+      <div class="form-section-head"><span class="step-dot">3</span><h2>Generate</h2></div>
+      <button type="submit" class="btn btn-primary btn-large btn-block" id="qr-generate-btn">Generate Preview</button>
+    </div>
+  </form>
+</section>
+
+<aside class="card preview-panel">
+  <span class="eyebrow">Live Preview</span>
+  <h2>Your QR Code</h2>
+  <div class="preview-frame">
+    <div id="qr-preview" class="qr-preview" hidden>
+      <img id="qr-preview-image" alt="Generated QR code preview">
+      <p><code id="qr-payload"></code></p>
+      <a id="qr-download" class="btn" href="#" download="qr-code.png">Download PNG</a>
+      {% if current_user %}
+        <button id="qr-save" type="button" class="btn btn-primary">Save to My QR Codes</button>
+        <p id="qr-save-status" hidden></p>
+      {% else %}
+        <p><a href="{{ url_for('login', next='/generate') }}">Log in</a> to save this QR code
+           to your cloud history (Firestore).</p>
+      {% endif %}
+    </div>
+    <div id="qr-placeholder" class="preview-placeholder">
+      <span class="ph-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM21 14v.01M14 21v.01"/></svg></span>
+      <p><strong>Your QR code will appear here.</strong><br>Choose a type, fill the form and generate a preview.</p>
+    </div>
+  </div>
+  <p id="qr-error" class="alert alert-error" hidden></p>
+  <div class="tip-box" style="text-align:left;">
+    <strong>Scanning tips</strong>
+    <p>Use at least 512px for print, leave a white border around the code, and test with your phone camera before sharing.</p>
+  </div>
+</aside>
+</div>
+{% endblock %}

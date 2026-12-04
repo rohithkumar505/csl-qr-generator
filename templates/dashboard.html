@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · CSL QR Generator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow">Dashboard</span>
+    <h1>Welcome back, {{ user.name.split(' ')[0] }} 👋</h1>
+    <p>Here is what is happening with your QR codes.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('generate') }}">+ Generate QR Code</a>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card"><span class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="value">{{ stats.total_qr }}</span><small>Total QR Codes</small></div>
+  <div class="stat-card cyan"><span class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg></span><span class="value">{{ stats.static_qr }}</span><small>Static QRs</small></div>
+  <div class="stat-card violet"><span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg></span><span class="value">{{ stats.dynamic_qr }}</span><small>Dynamic QRs</small></div>
+  <div class="stat-card pink"><span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span class="value">{{ stats.total_scans }}</span><small>Total Scans</small></div>
+  <div class="stat-card green"><span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></span><span class="value">{{ stats.active_dynamic }}</span><small>Active Dynamic</small></div>
+</div>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-header">
+      <h2>Recent QR Codes</h2>
+      <a href="{{ url_for('history') }}">View all →</a>
+    </div>
+    {% if recent_qrs %}
+      <div class="recent-list">
+        {% for qr in recent_qrs %}
+          <a class="recent-item" href="{{ url_for('history') }}">
+            <img src="{{ url_for('qr_image', qr_id=qr.id) }}" alt="">
+            <span><strong>{{ qr.title }}</strong><small>{{ qr.type_label }} · {{ qr.created_display }}</small></span>
+            {% if qr.is_dynamic %}<span class="badge badge-dynamic">Dynamic</span>{% endif %}
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="empty-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg></span>
+        <h3>No QR codes yet</h3>
+        <p>Generate your first QR code and it will appear here.</p>
+        <a class="btn btn-primary" href="{{ url_for('generate') }}">Generate QR Code</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>Quick Actions</h2>
+    <div class="quick-actions">
+      <a href="{{ url_for('generate') }}"><span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><span><strong>Generate Static QR</strong><small>URL, text, Wi-Fi, vCard and more</small></span></a>
+      <a href="{{ url_for('dynamic_qr') }}"><span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg></span><span><strong>Create Dynamic QR</strong><small>Change the destination anytime</small></span></a>
+      <a href="{{ url_for('history') }}"><span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><span><strong>My QR Codes</strong><small>Download, search or delete saved QRs</small></span></a>
+      <a href="{{ url_for('analytics') }}"><span class="qa-icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span><span><strong>View Analytics</strong><small>Scan counts and 30-day history</small></span></a>
+    </div>
+    <div class="tip-box">
+      <strong>Why dynamic QRs?</strong>
+      <p>Print once, update forever. Perfect for posters, menus and notices
+         whose link may change later.</p>
+    </div>
+  </section>
+</div>
+
+{% if recent_activity %}
+<section class="card activity-card">
+  <div class="card-header">
+    <h2>Recent Activity</h2>
+    <span class="activity-note">Synced to Firebase</span>
+  </div>
+  <div class="recent-list">
+    {% for item in recent_activity %}
+      <div class="recent-item activity-item">
+        <span class="activity-dot" aria-hidden="true"></span>
+        <span><strong>{{ item.detail or item.action }}</strong><small>{{ item.when_display }}</small></span>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Settings · CSL QR Generator{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <span class="eyebrow">Account</span>
+    <h1>Profile / Settings</h1>
+    <p>Manage your account information and password.</p>
+  </div>
+</div>
+
+<div class="settings-grid">
+  <section class="card">
+    <h2>Profile Information</h2>
+    <div class="profile-summary">
+      <span class="avatar avatar-large">{{ user.name[:1] | upper }}</span>
+      <div><strong>{{ user.name }}</strong><br><small>{{ user.email }}</small><br>
+      <small>Member since {{ user.member_since }}</small></div>
+    </div>
+
+    <form method="post" action="{{ url_for('settings_profile') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="settings_name">Full name</label>
+      <input id="settings_name" name="name" type="text" value="{{ user.name }}" autocomplete="name" required>
+      <label>Email address</label>
+      <input type="email" value="{{ user.email }}" disabled>
+      <small>Email is your login ID and cannot be changed here.</small>
+      <button type="submit" class="btn btn-primary" style="margin-top:16px;">Save Profile</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Change Password</h2>
+    <p>Use at least 8 characters with a letter and a number. Passwords are
+       stored only as secure hashes in Firestore.</p>
+    <form method="post" action="{{ url_for('settings_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label for="current_password">Current password</label>
+      <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+
+      <label for="new_password">New password</label>
+      <input id="new_password" name="new_password" type="password" autocomplete="new-password" required>
+
+      <label for="confirm_password">Confirm new password</label>
+      <input id="confirm_password" name="confirm_password" type="password" autocomplete="new-password" required>
+
+      <button type="submit" class="btn btn-primary" style="margin-top:16px;">Change Password</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Cloud Configuration</h2>
+    <dl class="info-list">
+      <dt>Application mode</dt><dd>{{ 'Cloud (Firebase configured)' if firebase_configured else 'Setup Mode (Firebase not configured)' }}</dd>
+      <dt>Database</dt><dd>Firebase Firestore</dd>
+      <dt>Image storage</dt><dd>Firestore (QR image data)</dd>
+      <dt>Hosting</dt><dd>Render (Flask + Gunicorn)</dd>
+    </dl>
+    <p><a href="{{ url_for('health') }}" target="_blank" rel="noopener">Open health check</a>
+       · <a href="{{ url_for('health') }}?deep=1" target="_blank" rel="noopener">Deep Firebase check</a></p>
+
+    <h3>Session</h3>
+    <form method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button type="submit" class="btn">Logout</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
